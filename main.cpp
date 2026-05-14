@@ -3,14 +3,14 @@
 #include <fstream>
 #include <string_view>
 
-#include "clown68000/interpreter/clown68000.h"
+#include "clown68000/source/interpreter/clown68000.h"
 #include "json.hpp"
 
 namespace M68000
 {
 	static cc_u8l ram[1L << 24];
 
-	static cc_u16f ReadCallback([[maybe_unused]] const void* const user_data, const cc_u32f address, const cc_bool do_high_byte, const cc_bool do_low_byte)
+	static cc_u16f ReadCallback([[maybe_unused]] const void* const user_data, const cc_u32f address, const cc_bool do_high_byte, const cc_bool do_low_byte, [[maybe_unused]] cc_u32f current_cycle, [[maybe_unused]] cc_bool *terminate_early)
 	{
 		cc_u16f value = 0;
 		if (do_high_byte)
@@ -20,7 +20,7 @@ namespace M68000
 		return value;
 	}
 
-	static void WriteCallback([[maybe_unused]] const void* const user_data, const cc_u32f address, const cc_bool do_high_byte, const cc_bool do_low_byte, const cc_u16f value)
+	static void WriteCallback([[maybe_unused]] const void* const user_data, const cc_u32f address, const cc_bool do_high_byte, const cc_bool do_low_byte, [[maybe_unused]] cc_u32f current_cycle, [[maybe_unused]] cc_bool *terminate_early, const cc_u16f value)
 	{
 		if (do_high_byte)
 			ram[address * 2 + 0] = value >> 8;
@@ -196,7 +196,7 @@ namespace M68000
 			ram[value[0].get<cc_u32f>()] = value[1].get<cc_u16f>();
 
 		// Run the instruction.
-		const auto actual_duration = Clown68000_DoCycle(&m68000_state, &callbacks);
+		const auto actual_duration = Clown68000_DoCycles(&m68000_state, &callbacks, 1);
 
 		// For now, we don't care about differences when exceptions occur
 		// (the values of registers seems to vary based on microcode, which is very annoying).
